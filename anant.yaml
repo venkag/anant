@@ -1,0 +1,75 @@
+# anant configuration
+#
+# Environment is layered: global -> group -> terminal. At each level env_files are
+# loaded first (in order), then inline `env`. Values may reference earlier variables
+# with $VAR / ${VAR}. End a file name with "?" to make it optional. Relative paths are
+# resolved against this file's directory (or the group/terminal cwd).
+
+# shell: /bin/zsh          # defaults to $SHELL
+
+env:
+  PROJECT_ROOT: ${PWD}
+env_files:
+  - .env?
+
+# Run once before any group starts / after everything stopped.
+init:
+  - echo "anant starting"
+deinit:
+  - echo "anant stopped"
+
+# Extra / overridden AI agents. Built-ins: claude, codex, gemini, opencode, aider,
+# cursor-agent, amp, goose.
+# ai_tools:
+#   - name: claude
+#     match: [claude]
+#     resume: claude --resume {session_id}
+#     resume_last: claude --continue
+
+# An AI session that diagnoses terminals whose process terminates. It receives only
+# the final output of the terminated process. Also: --supervisor, or /supervisor.
+# supervisor:
+#   enabled: true
+#   command: claude
+#   instructions: Run the tests after fixing.
+#   on_exit: failure        # failure | any | never
+#   watch: [server]         # default: every terminal
+#   tail_lines: 80
+#   cooldown: 30s
+
+groups:
+  - name: demo
+    description: Example group
+    autostart: true
+    cwd: .
+    env:
+      APP_ENV: development
+    init:
+      - echo "demo group init"
+    deinit:
+      - echo "demo group deinit"
+    terminals:
+      - name: agent
+        # No command: an interactive shell. Start `claude` here; if anant is closed
+        # prematurely the session is resumed on the next launch.
+        init:
+          - echo "agent terminal ready"
+
+      - name: clock
+        command: while true; do date; sleep 5; done
+        deinit:
+          - echo "clock cleaned up"
+
+      - name: server
+        cwd: .
+        env_files:
+          - server.env?   # optional
+        env:
+          PORT: "8080"
+        init:
+          - echo "serving on $PORT"
+        command: python3 -m http.server $PORT
+        # interactive: false runs the command directly (no shell left behind) and
+        # enables restart policies.
+        interactive: false
+        restart: on-failure

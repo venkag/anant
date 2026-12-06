@@ -1,0 +1,6 @@
+/anant
+bin/
+/main
+*.test
+dist/
+claude-session.md
